@@ -1,0 +1,22 @@
+name: RoadSafePothole
+options:
+  bundleIdPrefix: com.roadsafe
+  deploymentTarget:
+    iOS: "15.0"
+
+targets:
+  RoadSafePothole:
+    type: application
+    platform: iOS
+    sources:
+      - path: RoadSafePothole
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.roadsafe.pothole
+        INFOPLIST_FILE: RoadSafePothole/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""

@@ -1,0 +1,24 @@
+# Android / Gradle
+app/build/
+build/
+.gradle/
+local.properties
+*.apk
+*.aab
+.idea/
+
+# Python / Model export temp files
+tflite_tmp/
+tmp_best.*
+best_320.onnx
+__pycache__/
+*.pyc
+
+# iOS / Xcode generated & user state
+ios/RoadSafePothole.xcodeproj/
+ios/RoadSafePothole/best.mlpackage/
+ios/build/
+ios/Payload/
+*.ipa
+xcuserdata/
+.DS_Store
