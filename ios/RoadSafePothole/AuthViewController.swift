@@ -1,6 +1,6 @@
 import UIKit
 
-final class AuthViewController: UIViewController {
+final class AuthViewController: UIViewController, UITextFieldDelegate {
     private let titleLabel = UILabel()
     private let modeControl = UISegmentedControl(items: ["Login", "Register"])
     private let namaField = UITextField()
@@ -28,9 +28,9 @@ final class AuthViewController: UIViewController {
         modeControl.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .normal)
         modeControl.addTarget(self, action: #selector(modeChanged), for: .valueChanged)
 
-        styleField(namaField, placeholder: "Nama lengkap", keyboard: .default, secure: false)
-        styleField(emailField, placeholder: "Email", keyboard: .emailAddress, secure: false)
-        styleField(passwordField, placeholder: "Password", keyboard: .default, secure: true)
+        styleField(namaField, placeholder: "Nama lengkap", keyboard: .default, secure: false, returnKey: .next, contentType: .name)
+        styleField(emailField, placeholder: "Email", keyboard: .emailAddress, secure: false, returnKey: .next, contentType: .emailAddress)
+        styleField(passwordField, placeholder: "Password", keyboard: .default, secure: true, returnKey: .done, contentType: .password)
         namaField.isHidden = true
 
         submitButton.setTitle("Login", for: .normal)
@@ -60,11 +60,18 @@ final class AuthViewController: UIViewController {
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
             stack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -24),
-            stack.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -20)
+            stack.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -44)
         ])
     }
 
-    private func styleField(_ tf: UITextField, placeholder: String, keyboard: UIKeyboardType, secure: Bool) {
+    private func styleField(
+        _ tf: UITextField,
+        placeholder: String,
+        keyboard: UIKeyboardType,
+        secure: Bool,
+        returnKey: UIReturnKeyType,
+        contentType: UITextContentType
+    ) {
         tf.attributedPlaceholder = NSAttributedString(
             string: placeholder,
             attributes: [.foregroundColor: UIColor(white: 0.55, alpha: 1)]
@@ -73,12 +80,26 @@ final class AuthViewController: UIViewController {
         tf.backgroundColor = UIColor(white: 0.16, alpha: 1)
         tf.layer.cornerRadius = 10
         tf.keyboardType = keyboard
+        tf.returnKeyType = returnKey
+        tf.textContentType = contentType
+        tf.delegate = self
         tf.autocapitalizationType = keyboard == .emailAddress ? .none : .words
         tf.autocorrectionType = .no
         tf.isSecureTextEntry = secure
         tf.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 44))
         tf.leftViewMode = .always
         tf.heightAnchor.constraint(equalToConstant: 46).isActive = true
+    }
+
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        if textField === namaField {
+            emailField.becomeFirstResponder()
+        } else if textField === emailField {
+            passwordField.becomeFirstResponder()
+        } else {
+            submitTapped()
+        }
+        return true
     }
 
     @objc private func dismissKeyboard() {

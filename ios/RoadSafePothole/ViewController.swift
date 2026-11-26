@@ -36,13 +36,34 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
             configureCamera()
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                if granted {
-                    DispatchQueue.main.async { self?.configureCamera() }
+                DispatchQueue.main.async {
+                    if granted {
+                        self?.configureCamera()
+                    } else {
+                        self?.showCameraDeniedMessage()
+                    }
                 }
             }
         default:
-            break
+            showCameraDeniedMessage()
         }
+    }
+
+    private func showCameraDeniedMessage() {
+        let label = UILabel()
+        label.text = "Akses kamera ditolak.\nAktifkan di Settings -> Pothole Test."
+        label.textColor = .white
+        label.font = .systemFont(ofSize: 15, weight: .medium)
+        label.numberOfLines = 0
+        label.textAlignment = .center
+        label.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            label.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            label.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 24),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -24)
+        ])
     }
 
     override func viewDidLayoutSubviews() {
@@ -94,7 +115,10 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
 
     @objc private func logoutTapped() {
         reporter.stop()
-        session.stopRunning()
+        let captureSession = session
+        inferenceQueue.async {
+            captureSession.stopRunning()
+        }
         AuthStore.clearToken()
         view.window?.rootViewController = AuthViewController()
     }
