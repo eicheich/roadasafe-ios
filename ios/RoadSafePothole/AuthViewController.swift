@@ -1,8 +1,10 @@
 import UIKit
 
 final class AuthViewController: UIViewController, UITextFieldDelegate {
+    private let iconBadge = UIImageView()
     private let titleLabel = UILabel()
-    private let modeControl = UISegmentedControl(items: ["Login", "Register"])
+    private let subtitleLabel = UILabel()
+    private let modeControl = UISegmentedControl(items: ["Masuk", "Daftar"])
     private let namaField = UITextField()
     private let emailField = UITextField()
     private let passwordField = UITextField()
@@ -14,18 +16,30 @@ final class AuthViewController: UIViewController, UITextFieldDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(white: 0.08, alpha: 1.0)
+        overrideUserInterfaceStyle = .light
+        view.backgroundColor = .systemGroupedBackground
         view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard)))
 
+        let iconCfg = UIImage.SymbolConfiguration(pointSize: 32, weight: .semibold)
+        iconBadge.image = UIImage(systemName: "mappin.and.ellipse", withConfiguration: iconCfg)
+        iconBadge.tintColor = .systemBlue
+        iconBadge.contentMode = .scaleAspectFit
+        iconBadge.heightAnchor.constraint(equalToConstant: 44).isActive = true
+
         titleLabel.text = "RoadSafe"
-        titleLabel.font = .boldSystemFont(ofSize: 28)
-        titleLabel.textColor = .white
+        titleLabel.font = .systemFont(ofSize: 30, weight: .bold)
+        titleLabel.textColor = .label
         titleLabel.textAlignment = .center
 
+        subtitleLabel.text = "Deteksi lubang jalan secara realtime"
+        subtitleLabel.font = .systemFont(ofSize: 15, weight: .regular)
+        subtitleLabel.textColor = .secondaryLabel
+        subtitleLabel.textAlignment = .center
+
         modeControl.selectedSegmentIndex = 0
-        modeControl.selectedSegmentTintColor = UIColor(red: 0.0, green: 0.78, blue: 0.4, alpha: 1.0)
-        modeControl.setTitleTextAttributes([.foregroundColor: UIColor.black], for: .selected)
-        modeControl.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .normal)
+        modeControl.selectedSegmentTintColor = .white
+        modeControl.setTitleTextAttributes([.foregroundColor: UIColor.systemBlue, .font: UIFont.systemFont(ofSize: 14, weight: .semibold)], for: .selected)
+        modeControl.setTitleTextAttributes([.foregroundColor: UIColor.secondaryLabel, .font: UIFont.systemFont(ofSize: 14, weight: .medium)], for: .normal)
         modeControl.addTarget(self, action: #selector(modeChanged), for: .valueChanged)
 
         styleField(namaField, placeholder: "Nama lengkap", keyboard: .default, secure: false, returnKey: .next, contentType: .name)
@@ -33,34 +47,60 @@ final class AuthViewController: UIViewController, UITextFieldDelegate {
         styleField(passwordField, placeholder: "Password", keyboard: .default, secure: true, returnKey: .done, contentType: .password)
         namaField.isHidden = true
 
-        submitButton.setTitle("Login", for: .normal)
-        submitButton.setTitleColor(.black, for: .normal)
-        submitButton.titleLabel?.font = .boldSystemFont(ofSize: 16)
-        submitButton.backgroundColor = UIColor(red: 0.0, green: 0.902, blue: 0.463, alpha: 1.0)
-        submitButton.layer.cornerRadius = 10
-        submitButton.heightAnchor.constraint(equalToConstant: 48).isActive = true
+        var btnCfg = UIButton.Configuration.filled()
+        btnCfg.baseBackgroundColor = .systemBlue
+        btnCfg.baseForegroundColor = .white
+        btnCfg.cornerStyle = .large
+        btnCfg.attributedTitle = AttributedString(
+            "Masuk",
+            attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 16, weight: .semibold)])
+        )
+        submitButton.configuration = btnCfg
+        submitButton.heightAnchor.constraint(equalToConstant: 50).isActive = true
         submitButton.addTarget(self, action: #selector(submitTapped), for: .touchUpInside)
 
-        spinner.color = .white
+        spinner.color = .systemBlue
         spinner.hidesWhenStopped = true
 
-        errorLabel.textColor = UIColor(red: 1.0, green: 0.45, blue: 0.45, alpha: 1.0)
-        errorLabel.font = .systemFont(ofSize: 13)
+        errorLabel.textColor = .systemRed
+        errorLabel.font = .systemFont(ofSize: 13, weight: .medium)
         errorLabel.numberOfLines = 0
         errorLabel.textAlignment = .center
 
-        let stack = UIStackView(arrangedSubviews: [
-            titleLabel, modeControl, namaField, emailField, passwordField, submitButton, spinner, errorLabel
+        let card = UIView()
+        card.backgroundColor = .white
+        card.layer.cornerRadius = 16
+        card.layer.borderWidth = 0.5
+        card.layer.borderColor = UIColor.separator.cgColor
+        card.translatesAutoresizingMaskIntoConstraints = false
+
+        let formStack = UIStackView(arrangedSubviews: [
+            modeControl, namaField, emailField, passwordField, submitButton, spinner, errorLabel
         ])
-        stack.axis = .vertical
-        stack.spacing = 14
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
+        formStack.axis = .vertical
+        formStack.spacing = 12
+        formStack.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(formStack)
+
+        let headerStack = UIStackView(arrangedSubviews: [iconBadge, titleLabel, subtitleLabel])
+        headerStack.axis = .vertical
+        headerStack.spacing = 6
+
+        let rootStack = UIStackView(arrangedSubviews: [headerStack, card])
+        rootStack.axis = .vertical
+        rootStack.spacing = 24
+        rootStack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(rootStack)
 
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
-            stack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -24),
-            stack.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -44)
+            formStack.topAnchor.constraint(equalTo: card.topAnchor, constant: 18),
+            formStack.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -18),
+            formStack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
+            formStack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -16),
+
+            rootStack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 20),
+            rootStack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -20),
+            rootStack.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -36)
         ])
     }
 
@@ -72,12 +112,9 @@ final class AuthViewController: UIViewController, UITextFieldDelegate {
         returnKey: UIReturnKeyType,
         contentType: UITextContentType
     ) {
-        tf.attributedPlaceholder = NSAttributedString(
-            string: placeholder,
-            attributes: [.foregroundColor: UIColor(white: 0.55, alpha: 1)]
-        )
-        tf.textColor = .white
-        tf.backgroundColor = UIColor(white: 0.16, alpha: 1)
+        tf.placeholder = placeholder
+        tf.textColor = .label
+        tf.backgroundColor = .secondarySystemBackground
         tf.layer.cornerRadius = 10
         tf.keyboardType = keyboard
         tf.returnKeyType = returnKey
@@ -86,7 +123,7 @@ final class AuthViewController: UIViewController, UITextFieldDelegate {
         tf.autocapitalizationType = keyboard == .emailAddress ? .none : .words
         tf.autocorrectionType = .no
         tf.isSecureTextEntry = secure
-        tf.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 44))
+        tf.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 46))
         tf.leftViewMode = .always
         tf.heightAnchor.constraint(equalToConstant: 46).isActive = true
     }
@@ -109,7 +146,12 @@ final class AuthViewController: UIViewController, UITextFieldDelegate {
     @objc private func modeChanged() {
         let isRegister = modeControl.selectedSegmentIndex == 1
         namaField.isHidden = !isRegister
-        submitButton.setTitle(isRegister ? "Register" : "Login", for: .normal)
+        var cfg = submitButton.configuration
+        cfg?.attributedTitle = AttributedString(
+            isRegister ? "Daftar" : "Masuk",
+            attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 16, weight: .semibold)])
+        )
+        submitButton.configuration = cfg
         errorLabel.text = nil
     }
 
@@ -131,7 +173,7 @@ final class AuthViewController: UIViewController, UITextFieldDelegate {
             self.setLoading(false)
             switch result {
             case .success:
-                self.view.window?.rootViewController = ViewController()
+                self.view.window?.rootViewController = MainTabBarController()
             case .failure(let err):
                 self.errorLabel.text = err.localizedDescription
             }

@@ -7,25 +7,24 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
     private let overlayView = OverlayView()
     private let reporter = RoadSafeReporter()
     private let autoButton = UIButton(type: .system)
-    private let logoutButton = UIButton(type: .system)
 
     private var previewLayer: AVCaptureVideoPreviewLayer?
     private var detector: PotholeDetector?
     private var smoothedFps: Float = 0
+    private var isCameraConfigured = false
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        overrideUserInterfaceStyle = .light
         view.backgroundColor = .black
-        UIApplication.shared.isIdleTimerDisabled = true
 
         overlayView.frame = view.bounds
         overlayView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(overlayView)
 
         setupControls()
-        reporter.start()
 
         inferenceQueue.async { [weak self] in
             self?.detector = try? PotholeDetector()
@@ -49,6 +48,37 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
         }
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        UIApplication.shared.isIdleTimerDisabled = true
+        reporter.start()
+        if isCameraConfigured {
+            let captureSession = session
+            inferenceQueue.async {
+                if !captureSession.isRunning {
+                    captureSession.startRunning()
+                }
+            }
+        }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        UIApplication.shared.isIdleTimerDisabled = false
+        reporter.stop()
+        let captureSession = session
+        inferenceQueue.async {
+            if captureSession.isRunning {
+                captureSession.stopRunning()
+            }
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        previewLayer?.frame = view.bounds
+    }
+
     private func showCameraDeniedMessage() {
         let label = UILabel()
         label.text = "Akses kamera ditolak.\nAktifkan di Settings -> Pothole Test."
@@ -66,27 +96,15 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
         ])
     }
 
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        previewLayer?.frame = view.bounds
-    }
-
     private func setupControls() {
-        stylePill(autoButton, title: "Auto: ON", bg: UIColor(red: 0.0, green: 0.72, blue: 0.36, alpha: 0.85))
+        stylePill(autoButton, title: "Auto: ON", bg: .systemBlue)
         autoButton.addTarget(self, action: #selector(toggleAuto), for: .touchUpInside)
-
-        stylePill(logoutButton, title: "Out", bg: UIColor(white: 0.15, alpha: 0.8))
-        logoutButton.addTarget(self, action: #selector(logoutTapped), for: .touchUpInside)
-
-        let controls = UIStackView(arrangedSubviews: [autoButton, logoutButton])
-        controls.axis = .horizontal
-        controls.spacing = 6
-        controls.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(controls)
+        autoButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(autoButton)
 
         NSLayoutConstraint.activate([
-            controls.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
-            controls.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -12)
+            autoButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            autoButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -12)
         ])
     }
 
@@ -94,11 +112,11 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
         var cfg = UIButton.Configuration.filled()
         cfg.baseBackgroundColor = bg
         cfg.baseForegroundColor = .white
-        cfg.cornerStyle = .medium
-        cfg.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10)
+        cfg.cornerStyle = .capsule
+        cfg.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 12, bottom: 7, trailing: 12)
         cfg.attributedTitle = AttributedString(
             title,
-            attributes: AttributeContainer([.font: UIFont.boldSystemFont(ofSize: 12)])
+            attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 12, weight: .semibold)])
         )
         button.configuration = cfg
     }
@@ -109,21 +127,12 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
         stylePill(
             autoButton,
             title: next ? "Auto: ON" : "Auto: OFF",
-            bg: next ? UIColor(red: 0.0, green: 0.72, blue: 0.36, alpha: 0.85) : UIColor(white: 0.3, alpha: 0.85)
+            bg: next ? .systemBlue : .systemGray
         )
     }
 
-    @objc private func logoutTapped() {
-        reporter.stop()
-        let captureSession = session
-        inferenceQueue.async {
-            captureSession.stopRunning()
-        }
-        AuthStore.clearToken()
-        view.window?.rootViewController = AuthViewController()
-    }
-
     private func configureCamera() {
+        guard !isCameraConfigured else { return }
         session.beginConfiguration()
         session.sessionPreset = .hd1280x720
 
@@ -158,6 +167,7 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
             }
         }
         session.commitConfiguration()
+        isCameraConfigured = true
 
         let layer = AVCaptureVideoPreviewLayer(session: session)
         layer.videoGravity = .resizeAspectFill
@@ -165,8 +175,9 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
         view.layer.insertSublayer(layer, at: 0)
         previewLayer = layer
 
-        inferenceQueue.async { [weak self] in
-            self?.session.startRunning()
+        let captureSession = session
+        inferenceQueue.async {
+            captureSession.startRunning()
         }
     }
 

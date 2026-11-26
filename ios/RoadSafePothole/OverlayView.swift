@@ -8,18 +8,18 @@ final class OverlayView: UIView {
     private var fps: Float = 0
     private var apiStatus: String = "GPS wait"
 
-    private let boxColor = UIColor(red: 0.0, green: 0.902, blue: 0.463, alpha: 1.0)
+    private let boxColor = UIColor.systemBlue
     private let labelAttrs: [NSAttributedString.Key: Any] = [
-        .font: UIFont.boldSystemFont(ofSize: 14),
-        .foregroundColor: UIColor.black
+        .font: UIFont.systemFont(ofSize: 13, weight: .semibold),
+        .foregroundColor: UIColor.white
     ]
     private let hudAttrs: [NSAttributedString.Key: Any] = [
-        .font: UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .bold),
-        .foregroundColor: UIColor.white
+        .font: UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold),
+        .foregroundColor: UIColor.label
     ]
     private let subHudAttrs: [NSAttributedString.Key: Any] = [
         .font: UIFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium),
-        .foregroundColor: UIColor(white: 0.88, alpha: 1.0)
+        .foregroundColor: UIColor.secondaryLabel
     ]
 
     override init(frame: CGRect) {
@@ -70,29 +70,30 @@ final class OverlayView: UIView {
             boxColor.setStroke()
             ctx.stroke(boxRect)
 
-            let text = "pothole \(Int(det.score * 100))%" as NSString
+            let text = "Lubang \(Int(det.score * 100))%" as NSString
             let textSize = text.size(withAttributes: labelAttrs)
             let pillH = textSize.height + 6
             let pillY = max(0, t - pillH)
-            let pillRect = CGRect(x: l, y: pillY, width: textSize.width + 10, height: pillH)
+            let pillRect = CGRect(x: l, y: pillY, width: textSize.width + 12, height: pillH)
+            let pillPath = UIBezierPath(roundedRect: pillRect, cornerRadius: 5)
             boxColor.setFill()
-            ctx.fill(pillRect)
-            text.draw(at: CGPoint(x: l + 5, y: pillY + 3), withAttributes: labelAttrs)
+            pillPath.fill()
+            text.draw(at: CGPoint(x: l + 6, y: pillY + 3), withAttributes: labelAttrs)
         }
 
         let line1 = String(format: "%d ms | %.1f FPS | det:%d", latencyMs, fps, detections.count) as NSString
         let line2 = apiStatus as NSString
         let s1 = line1.size(withAttributes: hudAttrs)
         let s2 = line2.size(withAttributes: subHudAttrs)
-        let hudW = max(s1.width, s2.width) + 18
-        let hudH = s1.height + s2.height + 14
+        let hudW = max(s1.width, s2.width) + 20
+        let hudH = s1.height + s2.height + 16
         let topY = safeAreaInsets.top + 8
         let hudRect = CGRect(x: 12, y: topY, width: hudW, height: hudH)
 
-        let path = UIBezierPath(roundedRect: hudRect, cornerRadius: 8)
-        UIColor(white: 0, alpha: 0.65).setFill()
+        let path = UIBezierPath(roundedRect: hudRect, cornerRadius: 12)
+        UIColor.white.withAlphaComponent(0.90).setFill()
         path.fill()
-        line1.draw(at: CGPoint(x: hudRect.minX + 9, y: hudRect.minY + 5), withAttributes: hudAttrs)
-        line2.draw(at: CGPoint(x: hudRect.minX + 9, y: hudRect.minY + 8 + s1.height), withAttributes: subHudAttrs)
+        line1.draw(at: CGPoint(x: hudRect.minX + 10, y: hudRect.minY + 6), withAttributes: hudAttrs)
+        line2.draw(at: CGPoint(x: hudRect.minX + 10, y: hudRect.minY + 9 + s1.height), withAttributes: subHudAttrs)
     }
 }

@@ -9,7 +9,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         let win = UIWindow(frame: UIScreen.main.bounds)
-        win.rootViewController = AuthStore.loadToken() != nil ? ViewController() : AuthViewController()
+        win.overrideUserInterfaceStyle = .light
+        win.tintColor = .systemBlue
+        win.rootViewController = AuthStore.loadToken() != nil ? MainTabBarController() : AuthViewController()
         win.makeKeyAndVisible()
         window = win
         return true
