@@ -24,6 +24,8 @@
     <true/>
     <key>NSCameraUsageDescription</key>
     <string>Camera is used for realtime pothole detection.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Location is used to attach GPS coordinates to detected potholes.</string>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UISupportedInterfaceOrientations</key>

@@ -5,6 +5,10 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
     private let session = AVCaptureSession()
     private let inferenceQueue = DispatchQueue(label: "com.roadsafe.pothole.inference", qos: .userInitiated)
     private let overlayView = OverlayView()
+    private let reporter = RoadSafeReporter()
+    private let autoButton = UIButton(type: .system)
+    private let logoutButton = UIButton(type: .system)
+
     private var previewLayer: AVCaptureVideoPreviewLayer?
     private var detector: PotholeDetector?
     private var smoothedFps: Float = 0
@@ -19,6 +23,9 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
         overlayView.frame = view.bounds
         overlayView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(overlayView)
+
+        setupControls()
+        reporter.start()
 
         inferenceQueue.async { [weak self] in
             self?.detector = try? PotholeDetector()
@@ -41,6 +48,55 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         previewLayer?.frame = view.bounds
+    }
+
+    private func setupControls() {
+        stylePill(autoButton, title: "Auto: ON", bg: UIColor(red: 0.0, green: 0.72, blue: 0.36, alpha: 0.85))
+        autoButton.addTarget(self, action: #selector(toggleAuto), for: .touchUpInside)
+
+        stylePill(logoutButton, title: "Out", bg: UIColor(white: 0.15, alpha: 0.8))
+        logoutButton.addTarget(self, action: #selector(logoutTapped), for: .touchUpInside)
+
+        let controls = UIStackView(arrangedSubviews: [autoButton, logoutButton])
+        controls.axis = .horizontal
+        controls.spacing = 6
+        controls.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(controls)
+
+        NSLayoutConstraint.activate([
+            controls.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            controls.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -12)
+        ])
+    }
+
+    private func stylePill(_ button: UIButton, title: String, bg: UIColor) {
+        var cfg = UIButton.Configuration.filled()
+        cfg.baseBackgroundColor = bg
+        cfg.baseForegroundColor = .white
+        cfg.cornerStyle = .medium
+        cfg.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10)
+        cfg.attributedTitle = AttributedString(
+            title,
+            attributes: AttributeContainer([.font: UIFont.boldSystemFont(ofSize: 12)])
+        )
+        button.configuration = cfg
+    }
+
+    @objc private func toggleAuto() {
+        let next = !reporter.isAutoUploadEnabled
+        reporter.isAutoUploadEnabled = next
+        stylePill(
+            autoButton,
+            title: next ? "Auto: ON" : "Auto: OFF",
+            bg: next ? UIColor(red: 0.0, green: 0.72, blue: 0.36, alpha: 0.85) : UIColor(white: 0.3, alpha: 0.85)
+        )
+    }
+
+    @objc private func logoutTapped() {
+        reporter.stop()
+        session.stopRunning()
+        AuthStore.clearToken()
+        view.window?.rootViewController = AuthViewController()
     }
 
     private func configureCamera() {
@@ -105,9 +161,14 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
         let instantFps = 1000.0 / Float(dtMs)
         smoothedFps = smoothedFps == 0 ? instantFps : smoothedFps * 0.8 + instantFps * 0.2
 
+        if let topDet = detections.max(by: { $0.score < $1.score }) {
+            reporter.tryReport(pixelBuffer: pixelBuffer, topDetection: topDet)
+        }
+
         let w = CVPixelBufferGetWidth(pixelBuffer)
         let h = CVPixelBufferGetHeight(pixelBuffer)
         let fpsNow = smoothedFps
+        let apiStatus = reporter.statusLine
 
         DispatchQueue.main.async { [weak self] in
             self?.overlayView.update(
@@ -115,12 +176,14 @@ final class ViewController: UIViewController, AVCaptureVideoDataOutputSampleBuff
                 frameWidth: w,
                 frameHeight: h,
                 latencyMs: dtMs,
-                fps: fpsNow
+                fps: fpsNow,
+                apiStatus: apiStatus
             )
         }
     }
 
     deinit {
+        reporter.stop()
         session.stopRunning()
     }
 }
